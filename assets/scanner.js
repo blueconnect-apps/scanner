@@ -319,13 +319,20 @@
     }
 
     // Zoeken op naam
+    // Zonder accenten en hoofdletters vergelijken (18-12-2026): "ariens" vindt ook "Ariëns",
+    // en "ariëns" vindt ook "Ariens". Letters die niet ontleden (ø, æ, ß, ł) apart vervangen.
+    var LOS = { 'ø': 'o', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'ł': 'l', 'đ': 'd', 'ı': 'i' };
+    function plat(s) {
+      return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[øæœßłđı]/g, function (c) { return LOS[c]; });
+    }
     function zoek() {
-      var q = el('zoekveld').value.trim().toLowerCase(), ul = el('zoeklijst'), n = 0;
+      var q = plat(el('zoekveld').value.trim()), ul = el('zoeklijst'), n = 0;
       ul.replaceChildren();
       if (lijstFout) { ul.appendChild(maak('li', 'leeg', 'De deelnemerslijst kon niet uit AFAS worden geladen.')); return; }
       for (var i = 0; i < deelnemers.length && n < 50; i++) {
         var d = deelnemers[i];
-        if (q && d.n.toLowerCase().indexOf(q) < 0 && d.m.toLowerCase().indexOf(q) < 0) continue;
+        if (q && plat(d.n).indexOf(q) < 0 && plat(d.m).indexOf(q) < 0) continue;
         n++;
         var li = maak('li', '', d.n);
         if (d.a || gescandOm[d.m]) li.appendChild(maak('span', 'st', ' · ' + (gescandOm[d.m] ? 'gescand ' + gescandOm[d.m] : 'aanwezig')));
